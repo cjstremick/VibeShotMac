@@ -44,9 +44,9 @@ jobs:
             sha256 "{checksum}"
             url "https://github.com/{repository}/releases/download/v{version}/VibeShot.zip"
             name "VibeShot"
-            desc "Screenshot and markup tool"
+            desc "Free native screenshot, screen recording and markup utility"
             homepage "https://github.com/{repository}"
-            depends_on macos: ">= :sequoia"
+            depends_on macos: :sequoia
             app "VibeShot.app"
           end
           ''')
