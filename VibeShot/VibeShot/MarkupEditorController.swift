@@ -13,6 +13,7 @@ final class MarkupEditorController: NSWindowController, NSWindowDelegate {
     private var markupElements: [any MarkupElement] = []
     private var highlightColor: NSColor = .systemYellow
     private var currentTool: MarkupTool = .arrow  // Start with arrow tool selected
+    private var currentSticker: Sticker = StickerCatalog.defaultSticker
     internal var selectedElement: (any MarkupElement)?
     
     // Undo/Redo
@@ -233,6 +234,11 @@ extension MarkupEditorController: MarkupToolbarDelegate {
         // Communicate the tool change to the canvas
         canvasView.setCurrentTool(tool)
         canvasView.needsDisplay = true
+
+        // The sticker tool is a stamp, so selecting it also offers the palette.
+        if tool == .sticker {
+            titleBarToolbar.showStickerPicker()
+        }
     }
     
     func toolbarDidSelectColor(_ color: NSColor) {
@@ -245,6 +251,10 @@ extension MarkupEditorController: MarkupToolbarDelegate {
         
         // Update title bar toolbar
         titleBarToolbar.updateColor(color)
+    }
+
+    func toolbarDidSelectSticker(_ sticker: Sticker) {
+        currentSticker = sticker
     }
 }
 
@@ -260,6 +270,9 @@ extension MarkupEditorController: MarkupCanvasDelegate {
         case .stepCounter:
             // Handle step counter immediately on click
             handleStepCounterStamp(at: point)
+        case .sticker:
+            // Handle sticker stamp immediately on click
+            handleStickerStamp(at: point)
         case .text:
             // Handle text editing immediately on click
             handleTextInput(at: point)
@@ -335,6 +348,9 @@ extension MarkupEditorController: MarkupCanvasDelegate {
             canvasView.markupElements = markupElements
             canvasView.needsDisplay = true
         case .stepCounter:
+            // Already handled in canvasDidStartDrawing
+            break
+        case .sticker:
             // Already handled in canvasDidStartDrawing
             break
         case .text:
@@ -538,6 +554,25 @@ extension MarkupEditorController: MarkupCanvasDelegate {
         canvasView.needsDisplay = true
     }
     
+    private func handleStickerStamp(at point: CGPoint) {
+        let imageRect = NSRect(origin: .zero, size: baseImage.size)
+        let side = min(MarkupConstants.Sticker.defaultSize,
+                       max(MarkupConstants.Sticker.minimumSize,
+                           min(imageRect.width, imageRect.height)))
+        let half = side / 2
+        let clampedPoint = CGPoint(
+            x: max(half, min(point.x, max(half, imageRect.maxX - half))),
+            y: max(half, min(point.y, max(half, imageRect.maxY - half)))
+        )
+
+        pushUndoState() // Save state before adding
+        let element = StickerElement(center: clampedPoint, size: side, sticker: currentSticker)
+        markupElements.append(element)
+
+        canvasView.markupElements = markupElements
+        canvasView.needsDisplay = true
+    }
+
     private func handleTextInput(at point: CGPoint) {
         // Clamp the text position to ensure it starts within image bounds
         let imageRect = NSRect(origin: .zero, size: baseImage.size)

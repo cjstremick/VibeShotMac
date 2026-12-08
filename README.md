@@ -31,7 +31,7 @@ Then find the target icon in the menu bar and grant Screen Recording when macOS 
 
 **Capture.** Press **Control–Option–Shift–S** or click the menu-bar target icon.
 
-**Annotate.** Arrows, plain lines, text, numbered steps, highlights and blur. Crop, undo, redo. Then copy the result, save a PNG, print it, or hand it to the system Share/AirDrop sheet.
+**Annotate.** Arrows, plain lines, text, numbered steps, stickers, highlights and blur. Crop, undo, redo. Then copy the result, save a PNG, print it, or hand it to the system Share/AirDrop sheet.
 
 **Record.** Press **Control–Option–Shift–R** or use **Record Region**. During the countdown and while recording, a red border and subtle dim mark the captured area; the **Stop** button appears just outside it once capture starts (the menu-bar icon also turns red and offers Stop Recording). Press Stop, then choose where to save the H.264 `.mp4`. The border and Stop control are excluded from the recording itself. Recording is video-only in this version; audio and animated GIF export are planned follow-ups.
 
@@ -54,11 +54,14 @@ macOS **15 (Sequoia) or later**. Universal build — Apple silicon and Intel.
 | Undo / Redo | ⌘Z / ⇧⌘Z |
 | Selection / Arrow / Line / Rectangle | S / A / L / R |
 | Highlighter | H |
+| Sticker | E |
 | Numbered step / Text / Blur / Crop | C / T / B / K |
 | Finish text / Cancel text editing | ⌘Return / Escape |
 | Delete selected annotation | Delete |
 
 Text wraps at the screenshot edge and keeps the same layout after you accept it. Choose Highlighter (H) and drag over text or an area. It starts in translucent yellow; use the color picker for another color and Selection (S) to move or resize the highlight.
+
+Choose Sticker (E) to open the emoji palette, pick a reaction or symbol, then click the screenshot to stamp it. Stamps are ordinary annotations, so Selection (S) can reposition, scale or delete them.
 
 Tool letters apply while the canvas has focus, not while typing. Escape restores existing text or discards a new text annotation. Crop applies when you finish dragging.
 
@@ -77,7 +80,7 @@ xcode-select --install
 
 The app is built at `build/VibeShot.app` and ad-hoc signed for local use. `run.sh` asks you to quit another running VibeShot first so the two copies do not compete for the hotkey. Grant Screen Recording permission to VibeShot when macOS asks, then retry capture. Do not turn on Launch at Login for a temporary build path.
 
-For prerequisites, stable installation, Xcode, permissions and troubleshooting, see [Build and run](docs/BUILD_AND_RUN.md). For verification details and remaining manual checks, see [Implementation status](docs/IMPLEMENTATION_STATUS.md).
+For prerequisites, stable installation, Xcode, permissions and troubleshooting, see [Build and run](docs/BUILD_AND_RUN.md). For verification details and remaining manual checks, see [Implementation status](docs/IMPLEMENTATION_STATUS.md). The original assessment is in [Project review](docs/PROJECT_REVIEW.md).
 
 ## Development and releases
 

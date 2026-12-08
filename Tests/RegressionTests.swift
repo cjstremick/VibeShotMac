@@ -99,6 +99,7 @@ struct RegressionTests {
                 LineElement(startPoint: CGPoint(x: 10, y: 80), endPoint: CGPoint(x: 90, y: 80)),
                 RectangleElement(startPoint: CGPoint(x: 20, y: 30), endPoint: CGPoint(x: 70, y: 60)),
                 StepCounterElement(centerPoint: CGPoint(x: 60, y: 50), stepNumber: 2),
+                StickerElement(center: CGPoint(x: 30, y: 70), size: 32, sticker: StickerCatalog.defaultSticker),
                 TextElement(position: CGPoint(x: 10, y: 10), text: "UP 123"),
                 BlurElement(rect: CGRect(x: 10, y: 10, width: 20, height: 20), baseImage: base),
                 HighlighterElement(rect: CGRect(x: 5, y: 5, width: 15, height: 10))
@@ -259,6 +260,53 @@ struct RegressionTests {
         editor.redo(nil)
         require(drawingCanvas.markupElements.last is HighlighterElement, "Redo lost highlighter")
 
+        // Sticker catalog and stamping behavior.
+        require(StickerCatalog.all.count >= 50, "Sticker catalog is too small: \(StickerCatalog.all.count)")
+        require(Set(StickerCatalog.all.map(\.emoji)).count == StickerCatalog.all.count,
+                "Sticker catalog contains duplicate emoji")
+        for category in StickerCategory.allCases {
+            require(!StickerCatalog.stickers(in: category).isEmpty, "Empty sticker category: \(category.rawValue)")
+        }
+        let stickerPicker = StickerPickerViewController()
+        _ = stickerPicker.view
+        require(stickerPicker.preferredContentSize.width >= 300 && stickerPicker.preferredContentSize.height >= 300,
+                "Sticker palette has an unusable size: \(stickerPicker.preferredContentSize)")
+
+        let stickerElement = StickerElement(center: CGPoint(x: 50, y: 50), size: 64,
+                                           sticker: StickerCatalog.defaultSticker)
+        require(stickerElement.bounds == CGRect(x: 18, y: 18, width: 64, height: 64),
+                "Sticker was not placed as a centered square")
+        require(stickerElement.contains(point: CGPoint(x: 50, y: 50)), "Sticker hit testing failed")
+        let stickerCopy = stickerElement.duplicate() as! StickerElement
+        stickerElement.move(by: CGPoint(x: 10, y: 5))
+        require(stickerCopy.bounds == CGRect(x: 18, y: 18, width: 64, height: 64),
+                "Sticker snapshots share mutable geometry")
+        stickerElement.resize(handle: .bottomRight, to: CGPoint(x: 120, y: 110))
+        require(stickerElement.bounds.width == stickerElement.bounds.height,
+                "Sticker resize lost its square aspect ratio")
+        require(stickerElement.bounds.minX == 28 && stickerElement.bounds.minY == 23,
+                "Sticker resize moved the anchored corner")
+
+        let stickerPlain = try pixels(CompositeRenderer.render(base: fixture(scale: 1), elements: []))
+        let stickerStamped = try pixels(CompositeRenderer.render(base: fixture(scale: 1), elements: [stickerCopy]))
+        require(stickerPlain != stickerStamped, "Sticker did not render into exported pixels")
+        let stickerPlain2x = try pixels(CompositeRenderer.render(base: fixture(scale: 2), elements: []))
+        let stickerStamped2x = try pixels(CompositeRenderer.render(base: fixture(scale: 2), elements: [stickerCopy]))
+        require(stickerPlain2x != stickerStamped2x, "Sticker did not render at Retina scale")
+
+        editor.toolbarDidSelectTool(.sticker)
+        editor.toolbarDidSelectSticker(StickerCatalog.reactions[1])
+        let stickerCountBefore = drawingCanvas.markupElements.count
+        editor.canvasDidStartDrawing(at: CGPoint(x: 60, y: 70))
+        require(drawingCanvas.markupElements.count == stickerCountBefore + 1,
+                "Sticker tool did not add a stamp")
+        require((drawingCanvas.markupElements.last as? StickerElement)?.sticker == StickerCatalog.reactions[1],
+                "Sticker tool ignored the selected stamp")
+        editor.undo(nil)
+        require(drawingCanvas.markupElements.count == stickerCountBefore, "Undo did not remove sticker")
+        editor.redo(nil)
+        require(drawingCanvas.markupElements.last is StickerElement, "Redo lost sticker")
+
         // Cancelling a new text annotation must not consume an undo step.
         let textUndoEditor = MarkupEditorController(baseImage: fixture(scale: 1))
         let textUndoScroll = textUndoEditor.window!.contentView as! NSScrollView
@@ -391,7 +439,9 @@ struct RegressionTests {
         let featurePreview = try CompositeRenderer.render(base: detailBase, elements: [
             HighlighterElement(rect: CGRect(x: 20, y: 28, width: 125, height: 23)),
             TextElement(position: CGPoint(x: 25, y: 150), text: "Text still wraps consistently.\nLines stay plain. Highlight what matters.", color: .black, layoutWidth: 300),
-            LineElement(startPoint: CGPoint(x: 25, y: 330), endPoint: CGPoint(x: 500, y: 330), color: .systemBlue, lineWidth: 4)
+            LineElement(startPoint: CGPoint(x: 25, y: 330), endPoint: CGPoint(x: 500, y: 330), color: .systemBlue, lineWidth: 4),
+            StickerElement(center: CGPoint(x: 560, y: 70), size: 80,
+                           sticker: StickerCatalog.all.first { $0.emoji == "🎉" }!)
         ])
         let highlightedPixels = bitmap(featurePreview)
         let tint = highlightedPixels.colorAt(x: 22, y: 35)!.usingColorSpace(.sRGB)!
@@ -417,6 +467,6 @@ struct RegressionTests {
             editor.onClose = { NSApp.terminate(nil) }
             withExtendedLifetime(delegate) { NSApp.run() }
         }
-        print("PASS: 1×/2× crop, output dimensions, selection-free export, blur region, text WYSIWYG wrapping, line and highlighter drawing/undo, toolbar and responder routing")
+        print("PASS: 1×/2× crop, output dimensions, selection-free export, blur region, text WYSIWYG wrapping, line/highlighter/sticker drawing and undo, toolbar and responder routing")
     }
 }

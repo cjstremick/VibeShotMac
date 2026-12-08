@@ -30,6 +30,114 @@ enum MarkupToolbarMetrics {
 protocol MarkupToolbarDelegate: AnyObject {
     func toolbarDidSelectTool(_ tool: MarkupTool)
     func toolbarDidSelectColor(_ color: NSColor)
+    func toolbarDidSelectSticker(_ sticker: Sticker)
+}
+
+// MARK: - Sticker Picker
+
+private final class StickerPickerButton: NSButton {
+    let sticker: Sticker
+
+    init(sticker: Sticker) {
+        self.sticker = sticker
+        super.init(frame: .zero)
+        title = sticker.emoji
+        font = Sticker.emojiFont(size: 22)
+        bezelStyle = .regularSquare
+        isBordered = false
+        setButtonType(.momentaryPushIn)
+        imagePosition = .noImage
+        toolTip = sticker.name
+        setAccessibilityLabel(sticker.name)
+        wantsLayer = true
+        layer?.cornerRadius = 7
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: 38).isActive = true
+        heightAnchor.constraint(equalToConstant: 38).isActive = true
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// A grouped emoji grid shown in a popover from the Sticker tool button.
+final class StickerPickerViewController: NSViewController {
+    var onSelect: ((Sticker) -> Void)?
+    var selectedSticker: Sticker? {
+        didSet { updateSelection() }
+    }
+
+    private var buttons: [StickerPickerButton] = []
+
+    override func loadView() {
+        let columns = 8
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = true
+
+        for category in StickerCategory.allCases {
+            let stickers = StickerCatalog.stickers(in: category)
+            guard !stickers.isEmpty else { continue }
+
+            let header = NSTextField(labelWithString: category.rawValue.uppercased())
+            header.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+            header.textColor = .secondaryLabelColor
+            stack.addArrangedSubview(header)
+
+            var start = 0
+            while start < stickers.count {
+                let end = min(start + columns, stickers.count)
+                let row = NSStackView()
+                row.orientation = .horizontal
+                row.spacing = 5
+                row.alignment = .centerY
+                for sticker in stickers[start..<end] {
+                    let button = StickerPickerButton(sticker: sticker)
+                    button.target = self
+                    button.action = #selector(stickerPressed(_:))
+                    row.addArrangedSubview(button)
+                    buttons.append(button)
+                }
+                stack.addArrangedSubview(row)
+                start = end
+            }
+        }
+
+        stack.layoutSubtreeIfNeeded()
+        let contentSize = stack.fittingSize
+        stack.frame = NSRect(x: 16, y: 16,
+                             width: max(contentSize.width, 304),
+                             height: contentSize.height)
+
+        let root = NSView(frame: NSRect(x: 0, y: 0,
+                                        width: stack.frame.width + 32,
+                                        height: stack.frame.height + 32))
+        root.addSubview(stack)
+        view = root
+        preferredContentSize = root.frame.size
+        updateSelection()
+    }
+
+    @objc private func stickerPressed(_ sender: StickerPickerButton) {
+        selectedSticker = sender.sticker
+        onSelect?(sender.sticker)
+    }
+
+    private func updateSelection() {
+        for button in buttons {
+            let isSelected = button.sticker == selectedSticker
+            button.layer?.backgroundColor = isSelected
+                ? NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+                : NSColor.clear.cgColor
+            button.layer?.borderWidth = isSelected ? 1 : 0
+            button.layer?.borderColor = isSelected
+                ? NSColor.controlAccentColor.cgColor
+                : NSColor.clear.cgColor
+        }
+    }
 }
 
 // MARK: - Thickness Preview View
@@ -74,6 +182,8 @@ final class TitleBarToolbarView: NSView {
     private var colorButton: NSButton!
     private var activeMenu: NSMenu?
     private var displayedColor = MarkupColorManager.shared.currentColor
+    private var displayedSticker = StickerCatalog.defaultSticker
+    private var stickerPopover: NSPopover?
     
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -167,6 +277,7 @@ final class TitleBarToolbarView: NSView {
         updateToolSelection()
         updateThicknessButton()
         updateColorButton()
+        updateStickerButton()
     }
     
     override var intrinsicContentSize: NSSize {
@@ -435,6 +546,61 @@ final class TitleBarToolbarView: NSView {
     private func updateThicknessButton() {
         // Update thickness button appearance
         updateThicknessButtonAppearance(thicknessButton)
+    }
+
+    private func showStickerPicker(from button: NSButton) {
+        // The palette is only meaningful for a visible editor (menu and
+        // keyboard shortcuts reach this path too).
+        guard button.window?.isVisible == true else { return }
+
+        if let stickerPopover, stickerPopover.isShown {
+            stickerPopover.close()
+            self.stickerPopover = nil
+        }
+
+        let picker = StickerPickerViewController()
+        picker.selectedSticker = displayedSticker
+        picker.onSelect = { [weak self] sticker in
+            guard let self else { return }
+            self.displayedSticker = sticker
+            self.updateStickerButton()
+            self.delegate?.toolbarDidSelectSticker(sticker)
+            self.stickerPopover?.close()
+            self.stickerPopover = nil
+        }
+        _ = picker.view
+
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = picker
+        popover.contentSize = picker.preferredContentSize
+        stickerPopover = popover
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
+    }
+
+    /// Show the current stamp in the toolbar button so the active choice is
+    /// visible without reopening the palette.
+    private func updateStickerButton() {
+        guard let button = toolButtons[.sticker] else { return }
+        button.image = nil
+        button.title = displayedSticker.emoji
+        button.font = Sticker.emojiFont(size: 22)
+        button.imagePosition = .noImage
+        button.toolTip = "Sticker: \(displayedSticker.name) (\(MarkupTool.sticker.keyboardShortcut.uppercased()))"
+        button.setAccessibilityLabel("Sticker: \(displayedSticker.name)")
+    }
+
+    func selectSticker(_ sticker: Sticker) {
+        displayedSticker = sticker
+        updateStickerButton()
+    }
+
+    /// Open the sticker palette from the toolbar button, for menu and keyboard
+    /// selections of the Sticker tool.
+    func showStickerPicker() {
+        guard let button = toolButtons[.sticker] else { return }
+        showStickerPicker(from: button)
     }
     
     func selectTool(_ tool: MarkupTool) {

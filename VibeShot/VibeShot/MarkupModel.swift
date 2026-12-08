@@ -38,6 +38,13 @@ enum MarkupConstants {
         static let minimumWidth: CGFloat = 100.0
         static let minimumHeight: CGFloat = 30.0
     }
+
+    /// Sticker element sizing
+    enum Sticker {
+        static let defaultSize: CGFloat = 64.0
+        static let minimumSize: CGFloat = 24.0
+        static let maximumSize: CGFloat = 600.0
+    }
     
     /// Blur effect settings
     enum Blur {
@@ -195,6 +202,7 @@ enum MarkupTool: Int, CaseIterable {
     case blur = 5
     case crop = 6
     case highlighter = 8
+    case sticker = 9
     
     var displayName: String {
         switch self {
@@ -207,6 +215,7 @@ enum MarkupTool: Int, CaseIterable {
         case .blur: return "Blur"
         case .crop: return "Crop"
         case .highlighter: return "Highlighter"
+        case .sticker: return "Sticker"
         }
     }
     
@@ -221,6 +230,7 @@ enum MarkupTool: Int, CaseIterable {
         case .blur: return "drop.fill"
         case .crop: return "crop"
         case .highlighter: return "highlighter"
+        case .sticker: return "face.smiling"
         }
     }
     
@@ -235,6 +245,7 @@ enum MarkupTool: Int, CaseIterable {
         case .blur: return "b"
         case .crop: return "k"
         case .highlighter: return "h"
+        case .sticker: return "e"
         }
     }
     
@@ -748,6 +759,207 @@ final class TextElement: MarkupElement {
     func move(by translation: CGPoint) {
         position.x += translation.x
         position.y += translation.y
+    }
+}
+
+// MARK: - Sticker Catalog
+/// A single emoji-style stamp the editor can place on a screenshot.
+struct Sticker: Hashable, Identifiable {
+    let emoji: String
+    let name: String
+    let category: StickerCategory
+
+    var id: String { emoji }
+
+    /// Apple Color Emoji is the only font that renders these in full color.
+    static func emojiFont(size: CGFloat) -> NSFont {
+        NSFont(name: "Apple Color Emoji", size: size) ?? NSFont.systemFont(ofSize: size)
+    }
+}
+
+enum StickerCategory: String, CaseIterable, Identifiable {
+    case reactions = "Reactions"
+    case faces = "Faces"
+    case status = "Status"
+    case fun = "Fun"
+
+    var id: String { rawValue }
+}
+
+/// Curated stamps grouped for the picker. Keep one emoji per entry so the
+/// picker can highlight exactly the selected stamp.
+enum StickerCatalog {
+    static let reactions: [Sticker] = [
+        Sticker(emoji: "👍", name: "Thumbs Up", category: .reactions),
+        Sticker(emoji: "👎", name: "Thumbs Down", category: .reactions),
+        Sticker(emoji: "👏", name: "Applause", category: .reactions),
+        Sticker(emoji: "🙌", name: "Hooray", category: .reactions),
+        Sticker(emoji: "🫶", name: "Heart Hands", category: .reactions),
+        Sticker(emoji: "💪", name: "Strong", category: .reactions),
+        Sticker(emoji: "🤝", name: "Deal", category: .reactions),
+        Sticker(emoji: "👀", name: "Eyes", category: .reactions),
+        Sticker(emoji: "🫡", name: "Salute", category: .reactions),
+        Sticker(emoji: "🙏", name: "Thanks", category: .reactions),
+        Sticker(emoji: "🤙", name: "Call Me", category: .reactions),
+        Sticker(emoji: "✌️", name: "Peace", category: .reactions),
+        Sticker(emoji: "👌", name: "Perfect", category: .reactions),
+        Sticker(emoji: "🖐️", name: "High Five", category: .reactions)
+    ]
+
+    static let faces: [Sticker] = [
+        Sticker(emoji: "😀", name: "Grin", category: .faces),
+        Sticker(emoji: "😄", name: "Big Smile", category: .faces),
+        Sticker(emoji: "😁", name: "Beaming", category: .faces),
+        Sticker(emoji: "😂", name: "Laughing", category: .faces),
+        Sticker(emoji: "🥲", name: "Relieved", category: .faces),
+        Sticker(emoji: "😍", name: "Heart Eyes", category: .faces),
+        Sticker(emoji: "😎", name: "Cool", category: .faces),
+        Sticker(emoji: "🤔", name: "Thinking", category: .faces),
+        Sticker(emoji: "😕", name: "Confused", category: .faces),
+        Sticker(emoji: "😢", name: "Sad", category: .faces),
+        Sticker(emoji: "😞", name: "Disappointed", category: .faces),
+        Sticker(emoji: "😡", name: "Angry", category: .faces),
+        Sticker(emoji: "😱", name: "Shocked", category: .faces),
+        Sticker(emoji: "🤯", name: "Mind Blown", category: .faces),
+        Sticker(emoji: "🥳", name: "Party Face", category: .faces)
+    ]
+
+    static let status: [Sticker] = [
+        Sticker(emoji: "✅", name: "Check", category: .status),
+        Sticker(emoji: "❌", name: "Cross", category: .status),
+        Sticker(emoji: "⚠️", name: "Warning", category: .status),
+        Sticker(emoji: "🚫", name: "Prohibited", category: .status),
+        Sticker(emoji: "❓", name: "Question", category: .status),
+        Sticker(emoji: "❗", name: "Exclamation", category: .status),
+        Sticker(emoji: "💡", name: "Idea", category: .status),
+        Sticker(emoji: "🐛", name: "Bug", category: .status),
+        Sticker(emoji: "🔥", name: "Fire", category: .status),
+        Sticker(emoji: "💯", name: "One Hundred", category: .status),
+        Sticker(emoji: "⭐", name: "Star", category: .status),
+        Sticker(emoji: "🎯", name: "Target", category: .status),
+        Sticker(emoji: "🏆", name: "Trophy", category: .status),
+        Sticker(emoji: "🥇", name: "First Place", category: .status),
+        Sticker(emoji: "🔒", name: "Locked", category: .status),
+        Sticker(emoji: "🔓", name: "Unlocked", category: .status)
+    ]
+
+    static let fun: [Sticker] = [
+        Sticker(emoji: "🎉", name: "Party Popper", category: .fun),
+        Sticker(emoji: "🚀", name: "Rocket", category: .fun),
+        Sticker(emoji: "💩", name: "Poop", category: .fun),
+        Sticker(emoji: "🤡", name: "Clown", category: .fun),
+        Sticker(emoji: "💤", name: "Sleep", category: .fun),
+        Sticker(emoji: "🍕", name: "Pizza", category: .fun),
+        Sticker(emoji: "☕", name: "Coffee", category: .fun),
+        Sticker(emoji: "🌮", name: "Taco", category: .fun),
+        Sticker(emoji: "🎂", name: "Cake", category: .fun),
+        Sticker(emoji: "🦄", name: "Unicorn", category: .fun),
+        Sticker(emoji: "👻", name: "Ghost", category: .fun),
+        Sticker(emoji: "🤖", name: "Robot", category: .fun),
+        Sticker(emoji: "🧠", name: "Brain", category: .fun),
+        Sticker(emoji: "🍿", name: "Popcorn", category: .fun),
+        Sticker(emoji: "💥", name: "Boom", category: .fun),
+        Sticker(emoji: "✨", name: "Sparkles", category: .fun)
+    ]
+
+    static let all: [Sticker] = reactions + faces + status + fun
+
+    static let defaultSticker = Sticker(emoji: "👍", name: "Thumbs Up", category: .reactions)
+
+    static func stickers(in category: StickerCategory) -> [Sticker] {
+        all.filter { $0.category == category }
+    }
+}
+
+// MARK: - Sticker Element
+/// A scalable emoji stamp. The emoji keeps its square aspect ratio while the
+/// opposite corner stays anchored during a resize.
+final class StickerElement: MarkupElement, ResizableElement {
+    let id = UUID()
+    var isSelected: Bool = false
+    let zOrder: Int = MarkupConstants.ZOrder.standard
+
+    let sticker: Sticker
+    private var rect: CGRect
+
+    var bounds: CGRect { rect }
+
+    init(center: CGPoint, size: CGFloat = MarkupConstants.Sticker.defaultSize, sticker: Sticker) {
+        self.sticker = sticker
+        let side = max(MarkupConstants.Sticker.minimumSize,
+                       min(size, MarkupConstants.Sticker.maximumSize))
+        self.rect = CGRect(x: center.x - side / 2, y: center.y - side / 2,
+                           width: side, height: side)
+    }
+
+    init(rect: CGRect, sticker: Sticker) {
+        self.sticker = sticker
+        self.rect = rect
+    }
+
+    func duplicate() -> any MarkupElement {
+        StickerElement(rect: rect, sticker: sticker)
+    }
+
+    func resize(handle: ResizeHandle, to point: CGPoint) {
+        let minSize = MarkupConstants.Sticker.minimumSize
+        let maxSize = MarkupConstants.Sticker.maximumSize
+        let anchor: CGPoint
+
+        switch handle {
+        case .topLeft: anchor = CGPoint(x: rect.maxX, y: rect.maxY)
+        case .topRight: anchor = CGPoint(x: rect.minX, y: rect.maxY)
+        case .bottomRight: anchor = CGPoint(x: rect.minX, y: rect.minY)
+        case .bottomLeft: anchor = CGPoint(x: rect.maxX, y: rect.minY)
+        }
+
+        let side = min(maxSize, max(minSize, max(abs(point.x - anchor.x), abs(point.y - anchor.y))))
+
+        switch handle {
+        case .topLeft:
+            rect = CGRect(x: anchor.x - side, y: anchor.y - side, width: side, height: side)
+        case .topRight:
+            rect = CGRect(x: anchor.x, y: anchor.y - side, width: side, height: side)
+        case .bottomRight:
+            rect = CGRect(x: anchor.x, y: anchor.y, width: side, height: side)
+        case .bottomLeft:
+            rect = CGRect(x: anchor.x - side, y: anchor.y, width: side, height: side)
+        }
+    }
+
+    func draw(in context: CGContext, mode: MarkupRenderMode = .editor) {
+        context.saveGState()
+        defer { context.restoreGState() }
+
+        let fontSize = max(10, min(rect.width, rect.height) * 0.92)
+        let attributed = NSAttributedString(string: sticker.emoji, attributes: [
+            .font: Sticker.emojiFont(size: fontSize)
+        ])
+        let textSize = attributed.size()
+        let textRect = CGRect(
+            x: rect.midX - textSize.width / 2,
+            y: rect.midY - textSize.height / 2,
+            width: textSize.width,
+            height: textSize.height
+        )
+        attributed.draw(in: textRect)
+
+        if isSelected && mode == .editor {
+            context.setStrokeColor(MarkupConstants.Selection.color.cgColor)
+            context.setLineWidth(MarkupConstants.Selection.lineWidth)
+            context.setLineDash(phase: 0, lengths: MarkupConstants.Selection.dashPattern)
+            context.stroke(rect.insetBy(dx: MarkupConstants.Selection.inset,
+                                        dy: MarkupConstants.Selection.inset))
+        }
+    }
+
+    func contains(point: CGPoint) -> Bool {
+        rect.insetBy(dx: -2, dy: -2).contains(point)
+    }
+
+    func move(by translation: CGPoint) {
+        rect.origin.x += translation.x
+        rect.origin.y += translation.y
     }
 }
 

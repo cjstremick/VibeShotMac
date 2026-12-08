@@ -63,3 +63,9 @@ Removed the magnifier tool, model, previews and tests. Added Highlighter (H): dr
 - **Undo hygiene:** cancelling a new text annotation no longer leaves an empty undo step, and a failed crop no longer pushes an undo snapshot.
 
 Verified locally: the regression suite passes, including new toolbar-width, text-undo and idle-recorder checks; the full app target builds and signs with the existing sandbox entitlements. Not verified here: a real screen recording (needs Screen Recording authorization and a live display), Save-panel output, and playback of the resulting file.
+
+## Follow-up: sticker stamps
+
+Added a Sticker tool (E) with a grouped emoji palette covering reactions, faces, status marks and fun stamps. Pressing the toolbar button opens the palette; choosing a stamp closes it and leaves the tool armed so the next canvas click places the sticker. The current stamp is shown in the toolbar button. Stickers are normal markup elements: they can be moved, scaled proportionally from any corner using Selection, deleted, undone/redone, cropped and exported through the same renderer as every other annotation.
+
+The catalog includes thumbs up/down, applause, party popper, smile/frown/angry/shocked faces, check and cross marks, warning, bug, fire, star, trophy, rocket, coffee and other common screenshot reactions. Regression checks cover catalog uniqueness, stamp rendering, square resize geometry, undo/redo and selection-free export.

@@ -198,6 +198,9 @@ final class MarkupCanvasView: NSView {
             case .stepCounter:
                 // No preview needed for step counter (instant click action)
                 break
+            case .sticker:
+                // No preview needed for stickers (instant click action)
+                break
             case .text:
                 // No preview needed for text (instant click action)
                 break
@@ -629,7 +632,7 @@ final class MarkupCanvasView: NSView {
         // and user clicked (didn't drag) on an existing element, switch to selection
         let dragDistance = hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y)
         let isClick = dragDistance < 5.0
-        if isClick && currentTool != .selection && currentTool != .stepCounter && currentTool != .crop {
+        if isClick && currentTool != .selection && currentTool != .stepCounter && currentTool != .sticker && currentTool != .crop {
             // Check if click is on an existing element
             for element in markupElements.reversed() {
                 if element.contains(point: endPoint) {
