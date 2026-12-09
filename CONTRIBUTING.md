@@ -31,6 +31,6 @@ Source paths above are inside `VibeShot/VibeShot/`. The nested directory is a no
 
 ## Releases
 
-Maintainers should first merge a green CI build and complete the applicable [manual acceptance checks](docs/IMPLEMENTATION_STATUS.md). Keep `VERSION` in `scripts/build.sh` and both Xcode `MARKETING_VERSION` settings aligned. Push a `vMAJOR.MINOR.PATCH` tag only when ready to publish: the release workflow immediately creates public assets and may update the configured Homebrew tap.
+Maintainers should first merge a green CI build and complete the applicable [manual acceptance checks](docs/IMPLEMENTATION_STATUS.md). To cut a release, run `./scripts/release.sh 1.4.2`: it bumps `VERSION` in `scripts/build.sh` and both Xcode `MARKETING_VERSION` settings, runs the regression suite, commits, pushes `main`, and pushes the `vMAJOR.MINOR.PATCH` tag. Pushing that tag is what publishes: the release workflow immediately creates public assets and may update the configured Homebrew tap.
 
 The workflow builds a universal, ad-hoc-signed app. It does not perform Developer ID signing or notarization. Do not describe these downloads as notarized. No signing certificate or tap token is needed for ordinary contributions.
