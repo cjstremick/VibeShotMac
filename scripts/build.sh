@@ -7,7 +7,7 @@ if ! xcrun --find swiftc >/dev/null 2>&1; then
 fi
 APP="$PWD/build/VibeShot.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/module-cache
-VERSION="${VERSION:-1.4.0}"
+VERSION="${VERSION:-1.4.1}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 ARCH="${ARCH:-$(uname -m)}"
 case "$ARCH" in arm64|x86_64) ;; *) echo "Unsupported architecture: $ARCH" >&2; exit 1;; esac
