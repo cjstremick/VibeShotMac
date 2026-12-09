@@ -94,4 +94,6 @@ Swift + AppKit, with a minimal SwiftUI app entry point. ScreenCaptureKit handles
 
 `./scripts/build.sh` builds for the current Mac architecture. A release workflow packages both Apple silicon and Intel slices. Homebrew packaging does not remove macOS security requirements.
 
+`./scripts/release.sh 1.4.1` runs the checks, bumps the version, commits and tags locally; add `--push` to publish. See [Releasing](docs/RELEASING.md).
+
 Built with AI assistance. Contributions and small, verifiable changes are welcome. See [Contributing](CONTRIBUTING.md), the [repository review](docs/REPOSITORY_REVIEW.md), and [LICENSE](LICENSE).
