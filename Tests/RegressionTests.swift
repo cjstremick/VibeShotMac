@@ -458,6 +458,28 @@ struct RegressionTests {
         if !CommandLine.arguments.contains("--interactive") {
             try CompositeRenderer.png(featurePreview).write(to: URL(fileURLWithPath: "build/followup-preview.png"))
         }
+        // Clipboard copy must publish one pasteboard item carrying every
+        // representation; separate items make apps paste the screenshot twice.
+        let clipboardImage = try CompositeRenderer.render(base: fixture(scale: 2), elements: [
+            RectangleElement(startPoint: CGPoint(x: 10, y: 10), endPoint: CGPoint(x: 50, y: 50))
+        ])
+        let clipboardItem = try CompositeRenderer.pasteboardItem(for: clipboardImage)
+        require(Set(clipboardItem.types) == [.png, .tiff],
+                "Clipboard item must offer PNG and TIFF: \(clipboardItem.types)")
+        let clipboardBoard = NSPasteboard(name: NSPasteboard.Name("VibeShotRegression-\(UUID().uuidString)"))
+        clipboardBoard.clearContents()
+        clipboardBoard.writeObjects([clipboardItem])
+        let pastedItems = clipboardBoard.pasteboardItems ?? []
+        require(pastedItems.count == 1, "Clipboard copy produced \(pastedItems.count) pasteboard items")
+        let expectedPng = try CompositeRenderer.png(clipboardImage)
+        require(pastedItems.first?.data(forType: .png) == expectedPng,
+                "Clipboard PNG representation changed the composite")
+        if let tiff = pastedItems.first?.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff) {
+            require(rep.pixelsWide == 240 && rep.pixelsHigh == 200, "Clipboard TIFF lost Retina pixels")
+        } else {
+            fatalError("Clipboard item is missing its TIFF representation")
+        }
+
         if CommandLine.arguments.contains("--interactive") {
             let delegate = AppDelegate()
             delegate.setupApplicationMenu()

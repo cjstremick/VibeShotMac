@@ -54,4 +54,18 @@ enum CompositeRenderer {
         }
         return data
     }
+
+    /// Encodes the image as a single pasteboard item holding both PNG and TIFF
+    /// representations. Never mix `setData(_:forType:)` with `writeObjects(_:)`
+    /// on the same clipboard: each call creates its own pasteboard item, so apps
+    /// that paste every item end up pasting the screenshot twice.
+    static func pasteboardItem(for image: NSImage) throws -> NSPasteboardItem {
+        let item = NSPasteboardItem()
+        item.setData(try png(image), forType: .png)
+        if let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+           let tiff = NSBitmapImageRep(cgImage: cgImage).representation(using: .tiff, properties: [:]) {
+            item.setData(tiff, forType: .tiff)
+        }
+        return item
+    }
 }

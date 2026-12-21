@@ -605,10 +605,11 @@ extension MarkupEditorController: MarkupCanvasDelegate {
     private func copyCompositeToClipboard() {
         do {
             let composite = try createCompositeImage()
-            let data = try CompositeRenderer.png(composite)
+            // One pasteboard item with PNG and TIFF representations; separate
+            // items make apps that paste every item paste the screenshot twice.
+            let item = try CompositeRenderer.pasteboardItem(for: composite)
             NSPasteboard.general.clearContents()
-            NSPasteboard.general.setData(data, forType: .png)
-            NSPasteboard.general.writeObjects([composite])
+            NSPasteboard.general.writeObjects([item])
         } catch { presentError(error); return }
         
         // Show feedback to user
